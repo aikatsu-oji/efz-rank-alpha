@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EFZ ランクマッチ — オンライン状況</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #181f30; --line: #27304a; --text: #e8ecf6; --sub: #8d97b3;
+    --ranked: #ff8a5c; --free: #5cc8ff; --play: #9b8cff; --ok: #4cd08a; --ng: #ff5c7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  main { width: 100%; max-width: 720px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sub); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sub); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 0 rgba(76,208,138,.6); animation: pulse 2s infinite; }
+  .dot.ng { background: var(--ng); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(76,208,138,0); } 100% { box-shadow: 0 0 0 0 rgba(76,208,138,0); } }
+  .hero {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 24px; text-align: center; margin-bottom: 14px;
+  }
+  .hero .label { color: var(--sub); font-size: 14px; }
+  .hero .num { font-size: 76px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hero .unit { font-size: 20px; color: var(--sub); margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; }
+  .card .label { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 8px; }
+  .card .sw { width: 10px; height: 10px; border-radius: 3px; }
+  .card .num { font-size: 38px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .card .unit { font-size: 14px; color: var(--sub); margin-left: 4px; }
+  .bar { height: 10px; border-radius: 6px; background: var(--line); margin: 18px 0 0; overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; transition: width .5s ease; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  footer { margin-top: 18px; color: var(--sub); font-size: 12px; text-align: center; line-height: 1.7; }
+  footer a { color: var(--sub); }
+  .off .num { color: var(--sub); }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .hero .num { font-size: 60px; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1>EFZ ランクマッチ — オンライン状況</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="status">読み込み中…</span></div>
+  </header>
+
+  <section class="hero" id="hero">
+    <div class="label">いまオンラインの人数</div>
+    <div><span class="num" id="online">–</span><span class="unit">人</span></div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="label"><span class="sw" style="background:var(--ranked)"></span>ランク待機</div><div><span class="num" id="ranked">–</span><span class="unit">人</span></div></div>
+    <div class="card"><div class="label"><span class="sw" style="background:var(--free)"></span>フリー待機</div><div><span class="num" id="free">–</span><span class="unit">人</span></div></div>
+    <div class="card"><div class="label"><span class="sw" style="background:var(--play)"></span>対戦中</div><div><span class="num" id="matches">–</span><span class="unit">試合</span></div></div>
+  </section>
+
+  <div class="bar" id="bar" title="オンラインの内訳"></div>
+  <div class="legend">
+    <span><i style="background:var(--ranked)"></i>ランク待機</span>
+    <span><i style="background:var(--free)"></i>フリー待機</span>
+    <span><i style="background:var(--play)"></i>対戦中（1試合 = 2人）</span>
+    <span><i style="background:var(--line)"></i>それ以外（接続のみ）</span>
+  </div>
+
+  <footer>
+    <div>10秒ごとに自動で更新します。最終更新: <span id="time">–</span></div>
+    <div>名前は表示されません（人数だけ）。　<a href="https://github.com/aikatsu-oji/efz-rank-alpha">配布ページ（αテスト版）</a></div>
+  </footer>
+</main>
+
+<script>
+  const ENDPOINT = "https://133-167-68-44.sslip.io/stats";
+  const $ = (id) => document.getElementById(id);
+
+  function render(s) {
+    const ranked = s.queue.ranked, free = s.queue.free, matches = s.matches;
+    $("online").textContent = s.online;
+    $("ranked").textContent = ranked;
+    $("free").textContent = free;
+    $("matches").textContent = matches;
+
+    // 内訳の帯。「ランク待機 + フリー待機 + 対戦中の人数(1試合2人)」を、オンラインの人数に対する割合で。
+    // 「両方」で探している人は、両方に数えられるため、合計がオンラインを超えたら、おさめる。
+    const total = Math.max(s.online, 1);
+    let parts = [[ranked, "var(--ranked)"], [free, "var(--free)"], [matches * 2, "var(--play)"]];
+    const sum = parts.reduce((a, [n]) => a + n, 0);
+    const scale = sum > total ? total / sum : 1;
+    $("bar").innerHTML = parts.map(([n, c]) => `<span style="width:${(n * scale / total) * 100}%;background:${c}"></span>`).join("");
+
+    $("hero").classList.toggle("off", s.online === 0);
+    $("dot").className = "dot ok";
+    $("status").textContent = "サーバー稼働中";
+    $("time").textContent = new Date().toLocaleTimeString("ja-JP");
+  }
+
+  function fail() {
+    $("dot").className = "dot ng";
+    $("status").textContent = "取得できません（サーバー停止中かもしれません）";
+  }
+
+  async function tick() {
+    try {
+      const r = await fetch(ENDPOINT, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+    } catch (e) { fail(); }
+  }
+  tick();
+  setInterval(tick, 10000);
+</script>
+</body>
+</html>
