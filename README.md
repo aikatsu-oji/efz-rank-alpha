@@ -9,6 +9,12 @@
 ・EFZ 4.02 ＋ EfzRevival 1.02h（EfzRevival.exe が動く状態）
 ・インターネット接続（UDP の通信が通ること）
 
+## インストール手順の動画（約80秒）
+
+[![インストール手順の動画](video/poster.png)](video/EFZ-Rank-install.mp4)
+
+画像を押すと、動画が開きます（音声なし・字幕つき）。ダウンロード、置き場所、起動、ランク画面までの流れです。
+
 ## 使い方
 1. EFZ のフォルダ（EfzRevival.exe があるフォルダ）に、ConcertoRank.exe を入れる。
 2. ConcertoRank.exe を起動する。
