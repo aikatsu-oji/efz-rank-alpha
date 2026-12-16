@@ -66,6 +66,14 @@
   footer a { color: var(--sub); }
   .off .num { color: var(--sub); }
   @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .hero .num { font-size: 60px; } }
+  /* ランクマッチへの入口（#join） */
+  .joinbar { background: var(--panel); border: 1px solid var(--ranked); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .joinbar .jt { font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+  .joinbar .jb { display: flex; gap: 10px; flex-wrap: wrap; }
+  .joinbar .jb[hidden] { display: none; }
+  .joinbar button { font: inherit; font-size: 14px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  .joinbar button.primary { background: var(--ranked); border-color: var(--ranked); color: #1b1006; font-weight: 600; }
+  .joinbar.warn { border-color: var(--ng); }
 </style>
 </head>
 <body>
@@ -74,6 +82,14 @@
     <h1>EFZ ランクマッチ</h1>
     <div class="status"><span class="dot" id="dot"></span><span id="status">読み込み中…</span></div>
   </header>
+
+  <section class="joinbar" id="joinbar" hidden>
+    <div class="jt" id="joinmsg"></div>
+    <div class="jb" id="joinbtns">
+      <button class="primary" id="joinopen">アプリを開く</button>
+      <button id="joininstall">インストール手順を見る</button>
+    </div>
+  </section>
 
   <nav class="maintabs" id="maintabs" role="tablist">
     <button role="tab" data-pane="status" class="on">オンライン状況</button>
@@ -243,13 +259,63 @@
     if (name === "status") loadHist();                          // 隠れている間は幅が 0 のことがあるので、見えたときに描き直す
   }
   $("maintabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showPane(b.dataset.pane); });
-  window.addEventListener("hashchange", () => showPane(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => { if (!startJoin()) showPane(location.hash.slice(1)); });
+
+  // ---- ランクマッチへの入口（#join）。開くと、アプリ（efzrank://）を開こうとする。入っていない人は、インストール手順へ案内する ----
+  // ブラウザが、リンクの自動起動を許さないことがある。「アプリを開く」ボタンを、いつも出しておく。
+  let joinMode = "ranked", joinTimer = null, joinLeft = false;
+  const JOIN_TEXT = {
+    opening: "ConcertoRank を開いています…（ブラウザに「開きますか？」と出たら、許可してください）",
+    launched: "ConcertoRank を開きました。ランク画面で、対戦相手を探してください。",
+    notfound: "ConcertoRank が開きませんでした。まだ入れていない場合は、「インストール手順を見る」をご覧ください。" +
+              "入れてある場合は、「アプリを開く」を押してください。それでも開かないときは、アプリが古い可能性があります。アプリを一度、ふつうに起動して、更新の案内に従ってください。",
+  };
+  // ConcertoRank は Windows 用。Windows 以外（スマホ・Mac・Linux）では、アプリを開こうとせず、このページ（オンライン状況）を、ふつうに見せる
+  function isWindows() {
+    const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    const ua = navigator.userAgent || "";
+    if (/android|iphone|ipad|ipod|mobile/i.test(ua)) return false;
+    return /win/i.test(p) || (!p && /windows/i.test(ua));
+  }
+  JOIN_TEXT.notwin = "ConcertoRank は、Windows 用のアプリです。お使いの環境では開けないため、ここでは、いまのオンライン状況をご覧ください。" +
+                     "対戦するときは、Windows のパソコンで、「インストール手順」をご覧ください。";
+  function setJoin(state) {
+    $("joinbar").hidden = false;
+    $("joinbar").classList.toggle("warn", state === "notfound");
+    $("joinbtns").hidden = state === "notwin";
+    $("joinmsg").textContent = JOIN_TEXT[state];
+  }
+  function launchApp() {
+    joinLeft = false;
+    const f = document.createElement("iframe");                  // ページ全体を移動させない（開けなくても、ページは、そのまま）
+    f.style.display = "none";
+    f.src = "efzrank://rank?mode=" + joinMode;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 5000);
+    setJoin("opening");
+    clearTimeout(joinTimer);
+    // 3秒のあいだに、このページが、後ろに回った（ブラウザの確認や、アプリの画面が前に出た）なら、開いたとみなす。変化がなければ、開かなかったとみなす
+    joinTimer = setTimeout(() => setJoin(joinLeft ? "launched" : "notfound"), 3000);
+  }
+  window.addEventListener("blur", () => { joinLeft = true; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) joinLeft = true; });
+  $("joinopen").addEventListener("click", launchApp);
+  $("joininstall").addEventListener("click", () => { clearTimeout(joinTimer); $("joinbar").hidden = true; showPane("install"); });
+  function startJoin() {
+    const m = /^#join(?:\?(?:.*&)?mode=(ranked|free))?/i.exec(location.hash);
+    if (!m) return false;
+    joinMode = (m[1] || "ranked").toLowerCase();
+    if (!isWindows()) { setJoin("notwin"); return true; }        // Windows 以外は、アプリを開かない。ふつうのページとして見せる
+    launchApp();
+    return true;
+  }
 
   // 読み込みは、タブの処理とは独立に、先に始める（タブ側で何かあっても、人数の表示は止めない）
   tick();
   setInterval(tick, 10000);
   loadHist();
   setInterval(loadHist, 60000);
+  try { startJoin(); } catch (e) { console.error(e); }          // #join は、showPane が URL の # を消す前に、先に読む
   try { showPane(location.hash.slice(1)); } catch (e) { console.error(e); }
 </script>
 </body>
