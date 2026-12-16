@@ -36,10 +36,17 @@
   .card .sw { width: 10px; height: 10px; border-radius: 3px; }
   .card .num { font-size: 38px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .card .unit { font-size: 14px; color: var(--sub); margin-left: 4px; }
-  .bar { height: 10px; border-radius: 6px; background: var(--line); margin: 18px 0 0; overflow: hidden; display: flex; }
-  .bar span { display: block; height: 100%; transition: width .5s ease; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
-  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .rk { margin-top: 6px; }
+  .rk .sum { font-size: 13px; color: var(--sub); margin: 4px 0 12px; line-height: 1.7; }
+  .rk .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  .rk .pos { width: 34px; font-size: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; color: var(--sub); }
+  .rk .row.top1 .pos { color: #f5c542; } .rk .row.top2 .pos { color: #c9d1d9; } .rk .row.top3 .pos { color: #d08a5a; }
+  .rk .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .rk .tier { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .rk .pt { width: 64px; text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+  .rk .gm { width: 56px; text-align: right; font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .rk .empty { color: var(--sub); padding: 24px 4px; text-align: center; }
+  .rk .note { font-size: 12px; color: var(--sub); margin-top: 14px; line-height: 1.7; }
   .totals { margin-top: 14px; }
   .totals .num { font-size: 30px; }
   .totals .sub { font-size: 12px; color: var(--sub); margin-top: 4px; }
@@ -52,6 +59,10 @@
   #chart { width: 100%; height: auto; display: block; margin-top: 8px; }
   #chart text { fill: var(--sub); font-size: 10px; }
   .chartnote { font-size: 11px; color: var(--sub); margin: 2px 0 4px; }
+  #mchart { width: 100%; height: auto; display: block; margin-top: 8px; }
+  #mchart text { fill: var(--sub); font-size: 10px; }
+  .mlegend { display: flex; gap: 14px; font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .mlegend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
   .maintabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
   .maintabs button { background: transparent; color: var(--sub); border: 0; border-bottom: 2px solid transparent; padding: 10px 16px; font-size: 14px; cursor: pointer; margin-bottom: -1px; }
   .maintabs button.on { color: var(--text); border-bottom-color: var(--free); }
@@ -93,6 +104,7 @@
 
   <nav class="maintabs" id="maintabs" role="tablist">
     <button role="tab" data-pane="status" class="on">オンライン状況</button>
+    <button role="tab" data-pane="ranking">ランキング</button>
     <button role="tab" data-pane="install">インストール手順</button>
   </nav>
 
@@ -123,14 +135,23 @@
     <div class="chartnote" id="chartnote"></div>
   </section>
 
-  <div class="bar" id="bar" title="オンラインの内訳" style="margin-top:18px"></div>
-  <div class="legend">
-    <span><i style="background:var(--ranked)"></i>ランク待機</span>
-    <span><i style="background:var(--free)"></i>フリー待機</span>
-    <span><i style="background:var(--play)"></i>対戦中（1試合 = 2人）</span>
-    <span><i style="background:var(--line)"></i>それ以外（接続のみ）</span>
+  <section class="chartbox">
+    <div class="head">
+      <div class="ttl">対戦数の推移（ランク・フリー）</div>
+      <div class="mlegend"><span><i style="background:var(--ranked)"></i>ランクマッチ</span><span><i style="background:var(--free)"></i>フリーマッチ</span></div>
+    </div>
+    <svg id="mchart" viewBox="0 0 680 190" role="img" aria-label="対戦数の推移"></svg>
+    <div class="chartnote" id="mchartnote">成立して、最後まで進んだ試合の数です（辞退・中断は含みません）。上の期間の切り替えに合わせます。</div>
+  </section>
+
   </div>
 
+  <div class="pane" id="pane-ranking" hidden>
+    <div class="rk">
+      <div class="sum" id="rk_sum">読み込み中…</div>
+      <div id="rk_list"></div>
+      <div class="note">順位は、段位とポイントの順です。まだ認定戦の途中の人は、順位がつくまで、載りません。表示名は、アプリのランキングと同じものが、このページにも表示されます。</div>
+    </div>
   </div>
 
   <div class="pane" id="pane-install" hidden>
@@ -162,14 +183,6 @@
     $("ranked").textContent = ranked;
     $("free").textContent = free;
     $("matches").textContent = matches;
-
-    // 内訳の帯。「ランク待機 + フリー待機 + 対戦中の人数(1試合2人)」を、オンラインの人数に対する割合で。
-    // 「両方」で探している人は、両方に数えられるため、合計がオンラインを超えたら、おさめる。
-    const total = Math.max(s.online, 1);
-    let parts = [[ranked, "var(--ranked)"], [free, "var(--free)"], [matches * 2, "var(--play)"]];
-    const sum = parts.reduce((a, [n]) => a + n, 0);
-    const scale = sum > total ? total / sum : 1;
-    $("bar").innerHTML = parts.map(([n, c]) => `<span style="width:${(n * scale / total) * 100}%;background:${c}"></span>`).join("");
 
     renderTotals(s.totals);
     $("hero").classList.toggle("off", s.online === 0);
@@ -215,6 +228,56 @@
     $("chartnote").textContent = `期間内の最大: ${peak[1]}人（${pd.getMonth()+1}/${pd.getDate()} ${String(pd.getHours()).padStart(2,"0")}:${String(pd.getMinutes()).padStart(2,"0")}）` +
       (have < hours * 0.9 ? `　／　${have < 1 ? "記録は1時間未満" : "記録は約" + Math.round(have) + "時間分"}` : "");
   }
+  // 対戦数の棒グラフ。24時間・48時間は1時間ごと、7日は1日ごと（ブラウザの時刻での日付）
+  const MURL = "https://133-167-68-44.sslip.io/stats/matches";
+  let lastM = null;
+  function drawMatches(j, hours) {
+    const svg = $("mchart"), H1 = 3600000;
+    const W = 680, H = 190, L = 30, R = 10, T = 10, B = 24;
+    const n = Math.min(hours, j.ranked.length), off = j.ranked.length - n;
+    let bars = [];                                              // {t, r, f}（t は、その棒の始まりの時刻）
+    if (hours > 72) {
+      const byDay = new Map();
+      for (let i = off; i < j.ranked.length; i++) {
+        const t = j.start + i * H1, d = new Date(t), key = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const e = byDay.get(key) || { t: key, r: 0, f: 0 }; e.r += j.ranked[i]; e.f += j.free[i]; byDay.set(key, e);
+      }
+      bars = [...byDay.values()];
+    } else {
+      for (let i = off; i < j.ranked.length; i++) bars.push({ t: j.start + i * H1, r: j.ranked[i], f: j.free[i] });
+    }
+    const total = bars.reduce((a, b) => a + b.r + b.f, 0);
+    if (!bars.length) { svg.innerHTML = ""; return; }
+    const maxY = Math.max(2, ...bars.map(b => b.r + b.f));
+    const step = maxY <= 6 ? 1 : Math.ceil(maxY / 5), top = Math.ceil(maxY / step) * step;
+    const y = (v) => T + (1 - v / top) * (H - T - B);
+    const bw = (W - L - R) / bars.length, gap = Math.min(2, bw * 0.2);
+    const every = hours > 72 ? 1 : hours > 30 ? 6 : 3;
+    let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#27304a"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`;
+    let body = "";
+    bars.forEach((b, i) => {
+      const x0 = L + i * bw + gap / 2, w = Math.max(1, bw - gap);
+      const yr = y(b.r), yt = y(b.r + b.f);
+      const dt = new Date(b.t), lab = hours > 72 ? `${dt.getMonth()+1}/${dt.getDate()}` : (dt.getHours() === 0 ? `${dt.getMonth()+1}/${dt.getDate()}` : `${dt.getHours()}時`);
+      const tip = `${hours > 72 ? lab : `${dt.getMonth()+1}/${dt.getDate()} ${dt.getHours()}時台`} ランク${b.r}件・フリー${b.f}件`;
+      if (b.r) body += `<rect x="${x0.toFixed(1)}" y="${yr.toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0)-yr).toFixed(1)}" fill="#ff8a5c"><title>${tip}</title></rect>`;
+      if (b.f) body += `<rect x="${x0.toFixed(1)}" y="${yt.toFixed(1)}" width="${w.toFixed(1)}" height="${(yr-yt).toFixed(1)}" fill="#5cc8ff"><title>${tip}</title></rect>`;
+      if (hours > 72 || dt.getHours() % every === 0) g += `<text x="${(x0 + w/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${lab}</text>`;
+    });
+    svg.innerHTML = g + body;
+    const r = bars.reduce((a, b) => a + b.r, 0), f = bars.reduce((a, b) => a + b.f, 0);
+    $("mchartnote").textContent = `期間内の合計: ランク${r}件・フリー${f}件（計${total}件）。成立して最後まで進んだ試合だけで、辞退・中断は含みません。`;
+  }
+  async function loadMatches() {
+    const hrs = histHours;
+    try {
+      const r = await fetch(`${MURL}?hours=${Math.max(hrs, 24)}`);
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json(); lastM = j;
+      if (hrs === histHours) drawMatches(j, hrs);
+    } catch (e) { $("mchart").innerHTML = `<text x="340" y="95" text-anchor="middle">グラフを取得できません</text>`; $("mchartnote").textContent = ""; }
+  }
   async function loadHist() {
     const hrs = histHours;
     try {
@@ -223,6 +286,7 @@
       const j = await r.json();
       if (!lastHist || hrs >= 168 || j.points.length >= lastHist.length) lastHist = j.points;
       if (hrs === histHours) drawChart(j, hrs);       // 切り替えたあとに、前の期間の返事が、遅れて着いても、上書きしない
+      loadMatches();
     } catch (e) { $("chart").innerHTML = `<text x="340" y="95" text-anchor="middle">グラフを取得できません</text>`; $("chartnote").textContent = ""; }
   }
   $("tabs").addEventListener("click", (e) => {
@@ -230,6 +294,7 @@
     histHours = Number(b.dataset.h);
     for (const x of $("tabs").children) x.classList.toggle("on", x === b);
     if (lastHist) drawChart({ points: lastHist.filter(p => p[0] >= Date.now() - histHours * 3600000) }, histHours);
+    if (lastM) drawMatches(lastM, histHours);
     loadHist();
   });
 
@@ -245,15 +310,41 @@
       render(await r.json());
     } catch (e) { fail(); }
   }
-  // 上のタブ（オンライン状況 / インストール手順）。URL の #install でも、開ける
+  // ランキング（現在の順位）。名前は textContent で入れる（HTML として解釈させない）
+  const RANKING = "https://133-167-68-44.sslip.io/stats/ranking";
+  let rkTimer = null;
+  async function loadRanking() {
+    try {
+      const r = await fetch(RANKING + "?limit=100", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      $("rk_sum").textContent = `順位がついている人: ${j.total}人` + (j.placement > 0 ? `　／　認定戦の途中: ${j.placement}人` : "");
+      const box = $("rk_list"); box.textContent = "";
+      if (!j.players.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "まだ、順位のついた人はいません。"; box.appendChild(e); return; }
+      for (const p of j.players) {
+        const row = document.createElement("div");
+        row.className = "row" + (p.position <= 3 ? " top" + p.position : "");
+        for (const [cls, text] of [["pos", p.position], ["nm", p.name], ["tier", p.tierName], ["pt", p.points + " pt"], ["gm", p.games + "試合"]]) {
+          const c = document.createElement("div"); c.className = cls; c.textContent = text; row.appendChild(c);
+        }
+        box.appendChild(row);
+      }
+    } catch (e) { $("rk_sum").textContent = "取得できません（サーバー停止中かもしれません）"; }
+  }
+
+  // 上のタブ（オンライン状況 / ランキング / インストール手順）。URL の #ranking・#install でも、開ける
   function showPane(name) {
-    if (name !== "install") name = "status";
+    if (name !== "install" && name !== "ranking") name = "status";
     for (const b of document.querySelectorAll("#maintabs button")) b.classList.toggle("on", b.dataset.pane === name);
     $("pane-status").hidden = name !== "status";
+    $("pane-ranking").hidden = name !== "ranking";
     $("pane-install").hidden = name !== "install";
+    clearInterval(rkTimer); rkTimer = null;
+    if (name === "ranking") { loadRanking(); rkTimer = setInterval(loadRanking, 30000); }
     if (name !== "install") $("installvideo").pause();          // 切り替えたら、動画は止める
     try {                                                       // file:// などでは、履歴の書き換えが拒否される。失敗しても、表示には、影響させない
       if (name === "install" && location.hash !== "#install") history.replaceState(null, "", "#install");
+      if (name === "ranking" && location.hash !== "#ranking") history.replaceState(null, "", "#ranking");
       if (name === "status" && location.hash) history.replaceState(null, "", location.pathname + location.search);
     } catch (e) { /* URL を変えられないだけ */ }
     if (name === "status") loadHist();                          // 隠れている間は幅が 0 のことがあるので、見えたときに描き直す
