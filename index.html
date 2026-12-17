@@ -130,8 +130,8 @@
   </section>
 
   <section class="grid g2" id="lobbysec" hidden>
-    <div class="card"><div class="label">Concerto 本家のロビー</div><div><span class="num" id="lb_n">–</span><span class="unit">個</span></div><div class="sub">いま開かれているロビーの数（ランクマッチとは別の、本家のサーバー。1分ごとに更新）</div></div>
-    <div class="card"><div class="label">ロビーにいる人</div><div><span class="num" id="lb_p">–</span><span class="unit">人</span></div><div class="sub">ロビーの中の人数の合計</div></div>
+    <div class="card"><div class="label">Concerto のロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div><div class="sub">このアプリでランク画面を開いている人だけの数です</div></div>
+    <div class="card"><div class="label">うち、共通ロビー</div><div><span class="num" id="lb_p">–</span><span class="unit">人</span></div><div class="sub">共通ロビー（LOBBY）にいる人。残りは、個人の部屋</div></div>
   </section>
 
   <section class="grid totals">
@@ -218,8 +218,8 @@
 
     renderTotals(s.totals);
     const lb = s.lobby;      // Concerto 本家のロビー（読めているときだけ表示）
-    $("lobbysec").hidden = !lb;
-    if (lb) { $("lb_n").textContent = lb.lobbies; $("lb_p").textContent = lb.players; }
+    $("lobbysec").hidden = !lb;      // 古いサーバー（数が来ない）のときは、出さない
+    if (lb) { $("lb_n").textContent = lb.users; $("lb_p").textContent = lb.global; }
     $("hero").classList.toggle("off", s.online === 0);
     $("dot").className = "dot ok";
     $("status").textContent = "サーバー稼働中";
