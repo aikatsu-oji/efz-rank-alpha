@@ -388,7 +388,7 @@
 
   // ---- ランクマッチへの入口（#join）。開くと、アプリ（efzrank://）を開こうとする。入っていない人は、インストール手順へ案内する ----
   // ブラウザが、リンクの自動起動を許さないことがある。「アプリを開く」ボタンを、いつも出しておく。
-  let joinMode = "ranked", joinTimer = null, joinLeft = false;
+  let joinMode = "ranked", joinKind = "rank", joinTimer = null, joinLeft = false;
   const JOIN_TEXT = {
     opening: "ConcertoRank を開いています…（ブラウザに「開きますか？」と出たら、許可してください）",
     launched: "ConcertoRank を開きました。ランク画面で、対戦相手を探してください。",
@@ -404,17 +404,22 @@
   }
   JOIN_TEXT.notwin = "ConcertoRank は、Windows 用のアプリです。お使いの環境では開けないため、ここでは、いまのオンライン状況をご覧ください。" +
                      "対戦するときは、Windows のパソコンで、「インストール手順」をご覧ください。";
+  // ロビーの募集の投稿から来た人（#lobby）には、ロビーの案内を出す
+  const JOIN_TEXT_LOBBY = {
+    opening: "ConcertoRank を開いています…（ブラウザに「開きますか？」と出たら、許可してください）",
+    launched: "ConcertoRank を開きました。「共通ロビーに入りますか？」と出たら、「入る」を押してください。",
+  };
   function setJoin(state) {
     $("joinbar").hidden = false;
     $("joinbar").classList.toggle("warn", state === "notfound");
     $("joinbtns").hidden = state === "notwin";
-    $("joinmsg").textContent = JOIN_TEXT[state];
+    $("joinmsg").textContent = (joinKind === "lobby" && JOIN_TEXT_LOBBY[state]) || JOIN_TEXT[state];
   }
   function launchApp() {
     joinLeft = false;
     const f = document.createElement("iframe");                  // ページ全体を移動させない（開けなくても、ページは、そのまま）
     f.style.display = "none";
-    f.src = "efzrank://rank?mode=" + joinMode;
+    f.src = joinKind === "lobby" ? "efzrank://lobby" : "efzrank://rank?mode=" + joinMode;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 5000);
     setJoin("opening");
@@ -427,9 +432,11 @@
   $("joinopen").addEventListener("click", launchApp);
   $("joininstall").addEventListener("click", () => { clearTimeout(joinTimer); $("joinbar").hidden = true; showPane("install"); });
   function startJoin() {
+    const lb = /^#lobby\b/i.test(location.hash);
     const m = /^#join(?:\?(?:.*&)?mode=(ranked|free))?/i.exec(location.hash);
-    if (!m) return false;
-    joinMode = (m[1] || "ranked").toLowerCase();
+    if (!m && !lb) return false;
+    joinKind = lb ? "lobby" : "rank";
+    joinMode = lb ? "ranked" : (m[1] || "ranked").toLowerCase();
     if (!isWindows()) { setJoin("notwin"); return true; }        // Windows 以外は、アプリを開かない。ふつうのページとして見せる
     launchApp();
     return true;
