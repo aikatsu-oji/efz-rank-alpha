@@ -73,7 +73,7 @@
   .maintabs button:hover { color: var(--text); }
   .pane[hidden] { display: none; }
   .grid[hidden] { display: none; }
-  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g1 { grid-template-columns: 1fr; }
   .install { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 8px; margin-top: 14px; }
   .install h2 { font-size: 15px; margin: 0 0 10px; }
   .install ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 14px; }
@@ -82,7 +82,7 @@
   footer { margin-top: 18px; color: var(--sub); font-size: 12px; text-align: center; line-height: 1.7; }
   footer a { color: var(--sub); }
   .off .num { color: var(--sub); }
-  @media (max-width: 520px) { .grid, .g2 { grid-template-columns: 1fr; } .hero .num { font-size: 60px; } }
+  @media (max-width: 520px) { .grid, .g1 { grid-template-columns: 1fr; } .hero .num { font-size: 60px; } }
   /* ランクマッチへの入口（#join） */
   .joinbar { background: var(--panel); border: 1px solid var(--ranked); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
   .joinbar .jt { font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
@@ -129,9 +129,8 @@
     <div class="card"><div class="label"><span class="sw" style="background:var(--play)"></span>対戦中</div><div><span class="num" id="matches">–</span><span class="unit">試合</span></div></div>
   </section>
 
-  <section class="grid g2" id="lobbysec" hidden>
-    <div class="card"><div class="label">Concerto のロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div><div class="sub">このアプリでランク画面を開いている人だけの数です</div></div>
-    <div class="card"><div class="label">うち、共通ロビー</div><div><span class="num" id="lb_p">–</span><span class="unit">人</span></div><div class="sub">共通ロビー（LOBBY）にいる人。残りは、個人の部屋</div></div>
+  <section class="grid g1" id="lobbysec" hidden>
+    <div class="card"><div class="label">Concerto のロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div><div class="sub">このアプリを使っている人の数です</div></div>
   </section>
 
   <section class="grid totals">
@@ -219,7 +218,7 @@
     renderTotals(s.totals);
     const lb = s.lobby;      // Concerto 本家のロビー（読めているときだけ表示）
     $("lobbysec").hidden = !lb;      // 古いサーバー（数が来ない）のときは、出さない
-    if (lb) { $("lb_n").textContent = lb.users; $("lb_p").textContent = lb.global; }
+    if (lb) $("lb_n").textContent = lb.users;
     $("hero").classList.toggle("off", s.online === 0);
     $("dot").className = "dot ok";
     $("status").textContent = "サーバー稼働中";
