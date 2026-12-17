@@ -25,6 +25,8 @@
   @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(76,208,138,0); } 100% { box-shadow: 0 0 0 0 rgba(76,208,138,0); } }
   .mbanner { background: rgba(255,200,87,.12); border: 1px solid rgba(255,200,87,.5); color: #ffd98a; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
   .mbanner b { color: #ffe3a8; }
+  .nbanner { background: rgba(120,170,255,.10); border: 1px solid rgba(120,170,255,.45); color: #bcd3ff; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
+  .nbanner b { color: #dbe7ff; }
   .hero {
     background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
     padding: 28px 24px; text-align: center; margin-bottom: 14px;
@@ -111,6 +113,7 @@
   </nav>
 
   <div class="pane" id="pane-status">
+  <section class="nbanner" id="nbanner" hidden></section>
   <section class="mbanner" id="mbanner" hidden></section>
 
   <section class="hero" id="hero">
@@ -190,6 +193,16 @@
       mb.textContent = "";
       const b = document.createElement("b"); b.textContent = "メンテナンス中です。"; mb.appendChild(b);
       mb.appendChild(document.createTextNode(" 終わるまで、新しい対戦は組まれません。" + (mt.message ? " " + mt.message : "")));
+    }
+    // メンテナンスの予告（これから行う予定）。メンテナンスに入ると、サーバーが予告を消す。時刻は日本時間で書く
+    const nt = s.notice, nb = $("nbanner");
+    nb.hidden = !nt || !!mt;
+    if (nt && !mt) {
+      const f = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+      const when = f.format(new Date(nt.startAt))+ "（日本時間）";
+      nb.textContent = "";
+      const b = document.createElement("b"); b.textContent = "メンテナンスの予告: "; nb.appendChild(b);
+      nb.appendChild(document.createTextNode(when + "ごろから、サーバーを更新します" + (nt.etaMinutes ? "（約" + nt.etaMinutes + "分の予定）" : "") + "。その間、新しい対戦は組まれません。" + (nt.message ? " " + nt.message : "")));
     }
     $("online").textContent = s.online;
     $("ranked").textContent = ranked;
