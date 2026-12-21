@@ -131,7 +131,7 @@
   </section>
 
   <section class="grid g1" id="lobbysec" hidden>
-    <div class="card"><div class="label">ロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div><div class="sub">ランチャーのロビーと、ゲーム内のメニュー（mod）を開いている人の数です</div></div>
+    <div class="card"><div class="label">ロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div><div class="sub">ランチャーのロビーと、ゲーム内（mod）の NETPLAY のロビーにいる人の数です</div></div>
   </section>
 
   <section class="grid totals">
@@ -254,7 +254,7 @@
     $("matches").textContent = matches;
 
     renderTotals(s.totals);
-    const lb = s.lobby;      // ロビーにいる人（ランチャー・mod から知らせた数。読めているときだけ表示）
+    const lb = s.lobby;      // ロビーにいる人（ランチャー・mod のロビーから知らせた数。読めているときだけ表示）
     $("lobbysec").hidden = !lb;      // 古いサーバー（数が来ない）のときは、出さない
     if (lb) $("lb_n").textContent = lb.users;
     $("hero").classList.toggle("off", s.online === 0);
