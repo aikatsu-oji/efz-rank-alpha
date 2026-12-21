@@ -13,9 +13,10 @@
   body {
     margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
     font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
+    display: flex; align-items: center; justify-content: center; padding: 16px 24px;
   }
-  main { width: 100%; max-width: 720px; }
+  main { width: 100%; max-width: 1040px; }
+  .pane:not(#pane-status) { max-width: 720px; margin-left: auto; margin-right: auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
   h1 { font-size: 20px; margin: 0; letter-spacing: .02em; }
   .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sub); }
@@ -79,6 +80,24 @@
   .install ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 14px; }
   .install .note { color: var(--sub); font-size: 12px; line-height: 1.7; margin: 0 0 12px; }
   .install a { color: var(--free); }
+
+  /* オンライン状況: 1画面に収まるダッシュボード */
+  .dash { display: grid; grid-template-columns: 250px 1fr; gap: 12px; }
+  .dash .hero { margin: 0; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; }
+  .dash .hero .num { font-size: 60px; }
+  .dash .hero .unit { font-size: 18px; }
+  .dash .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .dash .tiles .card { display: flex; flex-direction: column; justify-content: center; }
+  .dash .wide { grid-column: 1 / -1; }
+  .dash .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .dash .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dash .card { padding: 12px 14px; }
+  .dash .card .num { font-size: 30px; margin-top: 2px; }
+  .dash .card .sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .dash .card[hidden] { display: none; }
+  .dash .chartbox { margin-top: 0; padding: 12px 14px 6px; }
+  .dash #chart, .dash #mchart { margin-top: 4px; }
+  @media (max-width: 860px) { .dash { grid-template-columns: 1fr; } .dash .tiles { grid-template-columns: repeat(2, 1fr); } .dash .row3, .dash .row2 { grid-template-columns: 1fr; } .dash .hero .num { font-size: 52px; } }
   footer { margin-top: 18px; color: var(--sub); font-size: 12px; text-align: center; line-height: 1.7; }
   footer a { color: var(--sub); }
   .off .num { color: var(--sub); }
@@ -119,45 +138,44 @@
   <section class="nbanner" id="nbanner" hidden></section>
   <section class="mbanner" id="mbanner" hidden></section>
 
-  <section class="hero" id="hero">
-    <div class="label">いまオンラインの人数</div>
-    <div><span class="num" id="online">–</span><span class="unit">人</span></div>
-  </section>
+  <div class="dash">
+    <section class="hero" id="hero">
+      <div class="label">いまオンラインの人数</div>
+      <div><span class="num" id="online">–</span><span class="unit">人</span></div>
+    </section>
 
-  <section class="grid">
-    <div class="card"><div class="label"><span class="sw" style="background:var(--ranked)"></span>ランク待機</div><div><span class="num" id="ranked">–</span><span class="unit">人</span></div></div>
-    <div class="card"><div class="label"><span class="sw" style="background:var(--free)"></span>フリー待機</div><div><span class="num" id="free">–</span><span class="unit">人</span></div></div>
-    <div class="card"><div class="label"><span class="sw" style="background:var(--play)"></span>対戦中</div><div><span class="num" id="matches">–</span><span class="unit">試合</span></div></div>
-  </section>
+    <section class="tiles">
+      <div class="card"><div class="label"><span class="sw" style="background:var(--ranked)"></span>ランク待機</div><div><span class="num" id="ranked">–</span><span class="unit">人</span></div></div>
+      <div class="card"><div class="label"><span class="sw" style="background:var(--free)"></span>フリー待機</div><div><span class="num" id="free">–</span><span class="unit">人</span></div></div>
+      <div class="card"><div class="label"><span class="sw" style="background:var(--play)"></span>対戦中</div><div><span class="num" id="matches">–</span><span class="unit">試合</span></div></div>
+      <div class="card" id="lobbysec" hidden><div class="label">ロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div></div>
+    </section>
 
-  <section class="grid g1" id="lobbysec" hidden>
-    <div class="card"><div class="label">ロビーにいる人</div><div><span class="num" id="lb_n">–</span><span class="unit">人</span></div></div>
-  </section>
+    <section class="row3 wide">
+      <div class="card"><div class="label">対戦が成立した件数</div><div><span class="num" id="t_games">–</span><span class="unit">本</span></div></div>
+      <div class="card"><div class="label">直近24時間の件数</div><div><span class="num" id="t_done24h">–</span><span class="unit">件</span></div><div class="sub">辞退・中断を含まない件数</div></div>
+      <div class="card"><div class="label">登録人数</div><div><span class="num" id="t_players">–</span><span class="unit">人</span></div><div class="sub">これまでに登録した人</div></div>
+    </section>
 
-  <section class="grid totals">
-    <div class="card"><div class="label">対戦が成立した件数</div><div><span class="num" id="t_games">–</span><span class="unit">本</span></div></div>
-    <div class="card"><div class="label">直近24時間の件数</div><div><span class="num" id="t_done24h">–</span><span class="unit">件</span></div><div class="sub">辞退・中断を含まない件数</div></div>
-    <div class="card"><div class="label">登録人数</div><div><span class="num" id="t_players">–</span><span class="unit">人</span></div><div class="sub">これまでに登録した人</div></div>
-  </section>
-
-  <section class="chartbox">
-    <div class="head">
-      <div class="ttl">接続者数の推移（5分ごとの記録）</div>
-      <div class="tabs" id="tabs"><button data-h="24">24時間</button><button data-h="48" class="on">48時間</button><button data-h="168">7日</button></div>
-    </div>
-    <svg id="chart" viewBox="0 0 680 190" role="img" aria-label="接続者数の推移"></svg>
-    <div class="chartnote" id="chartnote"></div>
-  </section>
-
-  <section class="chartbox">
-    <div class="head">
-      <div class="ttl">対戦数の推移（ランク・フリー）</div>
-      <div class="mlegend"><span><i style="background:var(--ranked)"></i>ランクマッチ</span><span><i style="background:var(--free)"></i>フリーマッチ</span></div>
-    </div>
-    <svg id="mchart" viewBox="0 0 680 190" role="img" aria-label="対戦数の推移"></svg>
-    <div class="chartnote" id="mchartnote">成立して、最後まで進んだ試合の数です（辞退・中断は含みません）。上の期間の切り替えに合わせます。</div>
-  </section>
-
+    <section class="row2 wide">
+      <div class="chartbox">
+        <div class="head">
+          <div class="ttl">接続者数の推移（5分ごとの記録）</div>
+          <div class="tabs" id="tabs"><button data-h="24">24時間</button><button data-h="48" class="on">48時間</button><button data-h="168">7日</button></div>
+        </div>
+        <svg id="chart" viewBox="0 0 680 190" role="img" aria-label="接続者数の推移"></svg>
+        <div class="chartnote" id="chartnote"></div>
+      </div>
+      <div class="chartbox">
+        <div class="head">
+          <div class="ttl">対戦数の推移（ランク・フリー）</div>
+          <div class="mlegend"><span><i style="background:var(--ranked)"></i>ランクマッチ</span><span><i style="background:var(--free)"></i>フリーマッチ</span></div>
+        </div>
+        <svg id="mchart" viewBox="0 0 680 190" role="img" aria-label="対戦数の推移"></svg>
+        <div class="chartnote" id="mchartnote">最後まで進んだ試合の数です（辞退・中断は含みません）。</div>
+      </div>
+    </section>
+  </div>
   </div>
 
   <div class="pane" id="pane-ranking" hidden>
