@@ -112,6 +112,7 @@
     <button role="tab" data-pane="status" class="on">オンライン状況</button>
     <button role="tab" data-pane="ranking">ランキング</button>
     <button role="tab" data-pane="install">インストール手順</button>
+    <button role="tab" data-pane="mod">ゲーム内版（mod）</button>
   </nav>
 
   <div class="pane" id="pane-status">
@@ -178,6 +179,43 @@
       <h2>ダウンロード</h2>
       <p class="note">αテスト版の配布ページから、最新の <b>EFZ-Rank-alpha-*.zip</b> をダウンロードしてください。</p>
       <p class="note"><a href="https://github.com/aikatsu-oji/efz-rank-alpha/releases/latest">最新版のダウンロードページを開く</a></p>
+    </section>
+  </div>
+
+  <div class="pane" id="pane-mod" hidden>
+    <section style="margin:0 0 8px">
+      <div style="font-size:13px;color:var(--sub);margin-bottom:8px">ゲーム内版（mod）の導入手順の動画（約1分・音声なし）</div>
+      <video id="modvideo" controls preload="metadata" poster="video/mod-poster.png" style="width:100%;border-radius:14px;border:1px solid var(--line);background:#000">
+        <source src="video/EFZ-Rank-mod-install.mp4" type="video/mp4">
+      </video>
+    </section>
+    <section class="install">
+      <h2>ゲーム内版（efz_rank_mod）とは</h2>
+      <p class="note" style="font-size:14px;color:var(--text)">ランチャーを使わずに、ゲームの中から、ランクマッチ・フリーマッチの相手を探して、対戦する mod です。<b>開発中の版</b>です。不具合があるかもしれません。ランクの登録は、ゲームの中で、自動で行われます。</p>
+      <h2>必要なもの</h2>
+      <ul style="margin:0 0 12px;padding-left:22px;line-height:1.9;font-size:14px">
+        <li>Eternal Fighter Zero と EfzRevival（EfzRevival.dll / EfzRevival.exe / EfzRevival.ini が efz.exe の隣にあること）</li>
+        <li>EFZ Mod Manager（すでに入れていること。配布物には含まれません）</li>
+      </ul>
+      <h2>入れ方</h2>
+      <ol>
+        <li><a href="https://github.com/aikatsu-oji/efz-rank-alpha/releases/tag/mod-v0.1.0">ダウンロードページ</a>から、<b>efz_rank_mod_0.1.0.zip</b> をダウンロードして、展開する</li>
+        <li>ゲームを閉じる</li>
+        <li>zip の中の <b>EFZ\mods\efz_rank_mod\</b> を、EFZ のフォルダー（efz.exe のあるところ）の <b>mods\</b> にコピーする</li>
+        <li><b>EFZ\enable_rank_mod.bat</b> を、efz.exe と同じフォルダーに置いて、ダブルクリックする（EfzModManager.ini が、efz_rank_mod=1 になり、本家の efz_netplay_mod は 0 になります。元の設定は .bak に残ります）</li>
+        <li>efz.exe を起動して、タイトル画面の <b>NETPLAY</b> から、<b>RANKED MATCH</b> / <b>FREE MATCH</b> を選ぶ</li>
+      </ol>
+      <p class="note">本家の efz_netplay_mod と、同時に有効にしないでください。</p>
+      <h2>操作</h2>
+      <ul style="margin:0 0 12px;padding-left:22px;line-height:1.9;font-size:14px">
+        <li><b>F9</b>（コントローラーは Start）: マルチメニュー（プロフィール・EFZ Network・チャット・バトル設定）を開閉</li>
+        <li>RANKED MATCH / FREE MATCH を選ぶと、バトル設定の窓が開きます。スイッチを ON にすると、相手を探し始めます</li>
+        <li>相手が見つかったら、画面の下に帯が出ます。<b>Tab</b> で確認画面を開き、<b>Enter</b> で承諾します</li>
+        <li>名前を変える: マルチメニューのプロフィールで、キーボードの <b>R</b>（パッドは <b>Y</b> ボタン）</li>
+      </ul>
+      <h2>自動更新・元に戻す</h2>
+      <p class="note">起動のたびに、<a href="https://github.com/aikatsu-oji/efz-rank-alpha/releases">Releases</a> を見て、新しい版があれば、自動で入れ替えます（止めるには、mods\efz_rank_mod\efz_rank_mod.ini の [Others] で AutoUpdate=0）。本家に戻すときは、<b>disable_rank_mod.bat</b> を、同じ手順で実行します。</p>
+      <p class="note">このフォークは、InGameNetplay（Aquat1c、MIT）をもとにしています。LICENSE と NOTICE を、zip に同梱しています。</p>
     </section>
   </div>
 
@@ -366,19 +404,22 @@
     } catch (e) { $("rk_sum").textContent = "取得できません（サーバー停止中かもしれません）"; }
   }
 
-  // 上のタブ（オンライン状況 / ランキング / インストール手順）。URL の #ranking・#install でも、開ける
+  // 上のタブ（オンライン状況 / ランキング / インストール手順 / ゲーム内版）。URL の #ranking・#install・#mod でも、開ける
   function showPane(name) {
-    if (name !== "install" && name !== "ranking") name = "status";
+    if (name !== "install" && name !== "ranking" && name !== "mod") name = "status";
     for (const b of document.querySelectorAll("#maintabs button")) b.classList.toggle("on", b.dataset.pane === name);
     $("pane-status").hidden = name !== "status";
     $("pane-ranking").hidden = name !== "ranking";
     $("pane-install").hidden = name !== "install";
+    $("pane-mod").hidden = name !== "mod";
     clearInterval(rkTimer); rkTimer = null;
     if (name === "ranking") { loadRanking(); rkTimer = setInterval(loadRanking, 30000); }
     if (name !== "install") $("installvideo").pause();          // 切り替えたら、動画は止める
+    if (name !== "mod") $("modvideo").pause();
     try {                                                       // file:// などでは、履歴の書き換えが拒否される。失敗しても、表示には、影響させない
       if (name === "install" && location.hash !== "#install") history.replaceState(null, "", "#install");
       if (name === "ranking" && location.hash !== "#ranking") history.replaceState(null, "", "#ranking");
+      if (name === "mod" && location.hash !== "#mod") history.replaceState(null, "", "#mod");
       if (name === "status" && location.hash) history.replaceState(null, "", location.pathname + location.search);
     } catch (e) { /* URL を変えられないだけ */ }
     if (name === "status") loadHist();                          // 隠れている間は幅が 0 のことがあるので、見えたときに描き直す
