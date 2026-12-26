@@ -80,6 +80,11 @@
   .install ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 14px; }
   .install .note { color: var(--sub); font-size: 12px; line-height: 1.7; margin: 0 0 12px; }
   .install a { color: var(--free); }
+  .install .lead { font-size: 14px; line-height: 1.8; margin: 0 0 12px; }
+  .install table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0 0 12px; }
+  .install th, .install td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); line-height: 1.6; }
+  .install th { color: var(--sub); font-weight: 400; }
+  .install ul { margin: 0 0 12px; padding-left: 22px; line-height: 1.9; font-size: 14px; }
 
   /* オンライン状況: 1画面に収まるダッシュボード */
   .dash { display: grid; grid-template-columns: 250px 1fr; gap: 12px; }
@@ -130,6 +135,7 @@
   <nav class="maintabs" id="maintabs" role="tablist">
     <button role="tab" data-pane="status" class="on">オンライン状況</button>
     <button role="tab" data-pane="ranking">ランキング</button>
+    <button role="tab" data-pane="guide">はじめての方へ</button>
     <button role="tab" data-pane="install">インストール手順</button>
     <button role="tab" data-pane="mod">ゲーム内版（mod）</button>
   </nav>
@@ -184,6 +190,55 @@
       <div id="rk_list"></div>
       <div class="note">順位は、段位とポイントの順です。まだ認定戦の途中の人は、順位がつくまで、載りません。表示名は、アプリのランキングと同じものが、このページにも表示されます。</div>
     </div>
+  </div>
+
+  <div class="pane" id="pane-guide" hidden>
+    <section class="install">
+      <h2>どのモードで待てばいいですか</h2>
+      <p class="lead"><b>迷ったら、ランクで待ってください。</b>ランクで待つ人のほうが、フリーよりずっと多いです。</p>
+      <table>
+        <tr><th>モード</th><th>相手の決まり方</th><th>向いている人</th></tr>
+        <tr><td>ランク</td><td>レートの近い人から順に探す</td><td>相手を早く見つけたい人、実力の近い人と遊びたい人</td></tr>
+        <tr><td>フリー</td><td>レートに関係なく、待っている人と当たる</td><td>レートを気にせず遊びたい人</td></tr>
+      </table>
+      <ul>
+        <li>最初の 5 試合は認定戦です。終わると、段級位が付きます</li>
+        <li>最初のレートは、全員が 1500 です</li>
+        <li>ランチャーでは、ランクとフリーの両方を選んで待てます。その場合は、ランクの相手を先に探します</li>
+      </ul>
+    </section>
+    <section class="install">
+      <h2>人が多い時間帯</h2>
+      <p class="lead"><b>いちばん人が多いのは、夜の 21 時から 24 時です。</b>対戦の半分以上が、この 3 時間に組まれています。</p>
+      <table>
+        <tr><th>時間帯</th><th>目安</th></tr>
+        <tr><td>21 時〜24 時</td><td>多い。待てば、ほぼ相手が見つかる</td></tr>
+        <tr><td>20 時台・0 時台</td><td>やや多い</td></tr>
+        <tr><td>そのほか</td><td>少ない。早朝は、ほぼ誰もいない</td></tr>
+      </table>
+      <p class="note">いまの人数は「オンライン状況」のタブで見られます。人の少ない時間に遊びたいときは、X などで声をかけてから待つと、当たりやすくなります。</p>
+    </section>
+    <section class="install">
+      <h2>マッチングの幅</h2>
+      <p class="lead"><b>ランクは、まずレートの近い人を探し、待つほど幅が広がります。60 秒待つと、レート差に関係なく当たります。</b></p>
+      <table>
+        <tr><th>待った時間</th><th>当たる相手のレート差</th></tr>
+        <tr><td>0〜10 秒</td><td>±100 まで</td></tr>
+        <tr><td>10〜20 秒</td><td>±150 まで</td></tr>
+        <tr><td>20〜30 秒</td><td>±200 まで</td></tr>
+        <tr><td>30〜40 秒</td><td>±250 まで</td></tr>
+        <tr><td>40〜50 秒</td><td>±300 まで</td></tr>
+        <tr><td>50〜60 秒</td><td>±350 まで</td></tr>
+        <tr><td>60 秒〜</td><td>制限なし</td></tr>
+      </table>
+      <ul>
+        <li>幅は、2 人のうち長く待っているほうのものを使います。待ち始めたばかりでも、長く待っている人とはレートが離れていても当たります</li>
+        <li>幅の中に何人かいるときは、レートがいちばん近い人と当たります</li>
+        <li>直近に当たった 3 人とは、30 秒待つまでは当たりません。30 秒を過ぎると、同じ相手とも当たります</li>
+        <li>フリーには、レートの幅も、直近の相手の制限もありません</li>
+      </ul>
+      <p class="note">人がまだ少ないので、待たされ続けないことを優先した作りにしています。レートの離れた相手と当たることがあるのは、このためです。</p>
+    </section>
   </div>
 
   <div class="pane" id="pane-install" hidden>
@@ -422,12 +477,13 @@
     } catch (e) { $("rk_sum").textContent = "取得できません（サーバー停止中かもしれません）"; }
   }
 
-  // 上のタブ（オンライン状況 / ランキング / インストール手順 / ゲーム内版）。URL の #ranking・#install・#mod でも、開ける
+  // 上のタブ（オンライン状況 / ランキング / はじめての方へ / インストール手順 / ゲーム内版）。URL の #ranking・#guide・#install・#mod でも、開ける
   function showPane(name) {
-    if (name !== "install" && name !== "ranking" && name !== "mod") name = "status";
+    if (name !== "install" && name !== "ranking" && name !== "mod" && name !== "guide") name = "status";
     for (const b of document.querySelectorAll("#maintabs button")) b.classList.toggle("on", b.dataset.pane === name);
     $("pane-status").hidden = name !== "status";
     $("pane-ranking").hidden = name !== "ranking";
+    $("pane-guide").hidden = name !== "guide";
     $("pane-install").hidden = name !== "install";
     $("pane-mod").hidden = name !== "mod";
     clearInterval(rkTimer); rkTimer = null;
@@ -438,6 +494,7 @@
       if (name === "install" && location.hash !== "#install") history.replaceState(null, "", "#install");
       if (name === "ranking" && location.hash !== "#ranking") history.replaceState(null, "", "#ranking");
       if (name === "mod" && location.hash !== "#mod") history.replaceState(null, "", "#mod");
+      if (name === "guide" && location.hash !== "#guide") history.replaceState(null, "", "#guide");
       if (name === "status" && location.hash) history.replaceState(null, "", location.pathname + location.search);
     } catch (e) { /* URL を変えられないだけ */ }
     if (name === "status") loadHist();                          // 隠れている間は幅が 0 のことがあるので、見えたときに描き直す
