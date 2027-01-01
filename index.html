@@ -28,6 +28,10 @@
   .mbanner b { color: #ffe3a8; }
   .nbanner { background: rgba(120,170,255,.10); border: 1px solid rgba(120,170,255,.45); color: #bcd3ff; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
   .nbanner b { color: #dbe7ff; }
+  .mirbanner { background: var(--panel); border: 1px solid var(--free); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; font-size: 14px; line-height: 1.7; }
+  .mirbanner p { margin: 0; }
+  .mirbanner .s { color: var(--sub); font-size: 12px; margin-top: 4px; }
+  .mirbanner a { color: var(--free); font-weight: 600; }
   .hero {
     background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
     padding: 28px 24px; text-align: center; margin-bottom: 14px;
@@ -140,6 +144,12 @@
     <button role="tab" data-pane="install">ランチャー版</button>
   </nav>
 
+  <section class="mirbanner" aria-label="Miracle の案内">
+    <p><b>これから対戦相手を探す人には、新しい EFZ の MOD「Miracle」をおすすめします。</b>ネット対戦（クイックマッチ、2v2、観戦）のほか、練習機能やリプレイ機能が充実しています。</p>
+    <p><a href="https://miracle-manual.pages.dev/ja/">Miracle のダウンロードと説明を見る</a></p>
+    <p class="s">このランクマッチも、当面は使えます。Miracle のネット対戦とは別のもので、互いには当たりません。Miracle は、このランクマッチの MOD やランチャーが入ったフォルダーに上書きで入れず、別のフォルダーに入れてください。</p>
+  </section>
+
   <div class="pane" id="pane-status">
   <section class="nbanner" id="nbanner" hidden></section>
   <section class="mbanner" id="mbanner" hidden></section>
@@ -167,7 +177,7 @@
       <div class="chartbox">
         <div class="head">
           <div class="ttl">接続者数の推移（5分ごとの記録）</div>
-          <div class="tabs" id="tabs"><button data-h="24">24時間</button><button data-h="48" class="on">48時間</button><button data-h="168">7日</button></div>
+          <div class="tabs" id="tabs"><button data-h="24">24時間</button><button data-h="48">48時間</button><button data-h="168" class="on">7日</button></div>
         </div>
         <svg id="chart" viewBox="0 0 680 190" role="img" aria-label="接続者数の推移"></svg>
         <div class="chartnote" id="chartnote"></div>
@@ -349,7 +359,8 @@
 
   // 接続者数のグラフ（外部のライブラリなし。SVG を、その場で描く）
   const HIST = "https://133-167-68-44.sslip.io/stats/history";
-  let histHours = 48, lastHist = null;
+  const MIRACLE_AT = Date.parse("2027-01-01T01:23:00+09:00");               // Miracle の公開の告知（X）。この時刻が期間に入っているあいだ、縦線を出す
+  let histHours = 168, lastHist = null;
   function drawChart(h, hours) {
     const svg = $("chart"), pts = h.points || [];
     const W = 680, H = 190, L = 30, R = 10, T = 10, B = 24;
@@ -374,6 +385,10 @@
     }
     const peak = pts.reduce((a, p) => p[1] > a[1] ? p : a, pts[0]);
     svg.innerHTML = g + `<path d="${area}" fill="rgba(92,200,255,.15)"/><path d="${d}" fill="none" stroke="#5cc8ff" stroke-width="1.8"/>`;
+    if (MIRACLE_AT > t0 && MIRACLE_AT < t1) {
+      const mx = x(MIRACLE_AT), left = mx > W / 2;
+      svg.innerHTML += `<line x1="${mx}" x2="${mx}" y1="${T}" y2="${H-B}" stroke="#ffc857" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${mx + (left ? -5 : 5)}" y="${T+9}" text-anchor="${left ? "end" : "start"}" style="fill:#ffc857">Miracle 公開</text>`;
+    }
     const pd = new Date(peak[0]), have = (t1 - pts[0][0]) / hourMs;
     $("chartnote").textContent = `期間内の最大: ${peak[1]}人（${pd.getMonth()+1}/${pd.getDate()} ${String(pd.getHours()).padStart(2,"0")}:${String(pd.getMinutes()).padStart(2,"0")}）` +
       (have < hours * 0.9 ? `　／　${have < 1 ? "記録は1時間未満" : "記録は約" + Math.round(have) + "時間分"}` : "");
